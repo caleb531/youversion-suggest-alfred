@@ -6,6 +6,7 @@ import os
 import os.path
 import re
 import unicodedata
+import urllib.parse
 
 WORKFLOW_BUNDLE_ID = os.environ.get(
     "alfred_workflow_bundleid", "com.calebevans.youversionsuggest"
@@ -180,8 +181,8 @@ def normalize_query_str(query_str):
     return query_str
 
 
-# Parses the given reference UID into a dictionary representing that reference
-def get_ref(ref_uid, user_prefs):
+# Matches the components of the given reference UID
+def get_ref_uid_match(ref_uid):
     patt = r"^{version}/{book_id}\.{chapter}(?:\.{verse}{endverse})?".format(
         version=r"(\d+)",
         book_id=r"(\d?[A-Za-z]+)",
@@ -190,7 +191,22 @@ def get_ref(ref_uid, user_prefs):
         endverse=r"(?:-(\d+))?",
     )
 
-    ref_uid_match = re.match(patt, ref_uid)
+    return re.match(patt, ref_uid)
+
+
+# Determines whether the given URL points to a specific verse (not a chapter)
+def is_verse_ref_url(url):
+    path = urllib.parse.urlparse(url).path
+    base_path = urllib.parse.urlparse(BASE_REF_URL).path
+    if not path.startswith(base_path):
+        return False
+    ref_uid_match = get_ref_uid_match(path[len(base_path) :])
+    return bool(ref_uid_match and ref_uid_match.group(4))
+
+
+# Parses the given reference UID into a dictionary representing that reference
+def get_ref(ref_uid, user_prefs):
+    ref_uid_match = get_ref_uid_match(ref_uid)
     ref = {
         "uid": ref_uid,
         "book_id": ref_uid_match.group(2).lower(),

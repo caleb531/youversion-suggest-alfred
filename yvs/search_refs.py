@@ -39,8 +39,8 @@ class SearchResultParser(web.YVParser):
     def handle_starttag(self, tag, attrs):
         self.depth += 1
         attrs = dict(attrs)
-        # Detect beginning of search result
-        if tag == "a" and "/bible/" in attrs.get("href", ""):
+        # Detect beginning of search result (ignore chapter and comparison links)
+        if tag == "a" and core.is_verse_ref_url(attrs.get("href", "")):
             self.in_ref = True
             self.in_heading = True
             self.current_result = {"arg": "", "title": "", "subtitle": ""}
